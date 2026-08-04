@@ -137,4 +137,3 @@ npm run dev
 
 **Deepak**  
 B.Tech — Electronics and Communication Engineering, MNNIT Allahabad  
-Built as a portfolio project for SDE / AI-ML placements

@@ -1,0 +1,21 @@
+name: Dashboard checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt httpx playwright
+      - run: python -m unittest discover -s tests
+      - run: node --check frontend/app.js
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python -m uvicorn inference_api.main:app --port 8040 &
+          curl -fsS --retry 8 --retry-connrefused http://127.0.0.1:8040/health
+          python tests/browser.py

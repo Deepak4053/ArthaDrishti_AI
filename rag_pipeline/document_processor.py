@@ -40,7 +40,7 @@ embeddings = GoogleGenerativeAIEmbeddings(
 )
 
 # 4. Connect to Pinecone and create index
-index_name = "financial-copilot"
+index_name = os.environ["PUBLIC_REPORT_INDEX"]
 pc = Pinecone(api_key=os.getenv("PINECONE_API_KEY"))
 
 if index_name not in pc.list_indexes().names():

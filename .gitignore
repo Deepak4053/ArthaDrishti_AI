@@ -1,26 +1,16 @@
-# Secrets
 .env
-.env.local
-
-# Python
+.env.*
+!.env.example
 .venv/
 __pycache__/
 *.py[cod]
-
-# Node / Next.js
-frontend/node_modules/
-frontend/.next/
-
-# Your local folders
+node_modules/
+.next/
+.idea/
 model_training/
 docs/
 embeddings/
-
-# ML model files
-*.json
 *.pkl
 *.csv
-
-# OS
 .DS_Store
 Thumbs.db

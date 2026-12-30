@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArthaDrishti · Market desk</title>
+<link rel="stylesheet" href="/style.css">
+<header><strong><i>◩</i> ArthaDrishti <small>AI</small></strong><button id="connect">Connect live</button></header>
+<main>
+<div class="row"><h1>Market desk</h1><span id="mode">● Illustrative data</span></div>
+<nav><button class="active">Overview</button><button>Compare</button><button>News</button><button>Copilot</button></nav>
+<p role="status" id="status"></p>
+<section>
+<div class="grid">
+<article><div class="row"><div><small id="symbol"></small><h2 id="price"></h2></div>
+<select aria-label="Time period" id="period"><option value="1mo">1 month</option><option value="3mo">3 months</option><option selected value="6mo">6 months</option><option value="1y">1 year</option></select></div>
+<b id="change"></b>
+<svg viewBox="0 0 700 255" role="img" aria-label="Price history">
+<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#15ae83" stop-opacity=".24"/><stop offset="1" stop-color="#15ae83" stop-opacity="0"/></linearGradient></defs>
+<path stroke="#dae4e2" d="M0 20H700M0 90H700M0 160H700M0 230H700"/>
+<path id="area" fill="url(#fill)"/><path id="line" fill="none" stroke="#008563" stroke-width="3" stroke-linejoin="round"/></svg>
+<div class="row" id="dates"></div><hr>
+<div class="row" id="metrics"></div></article>
+<article><h3>Watchlist</h3><div id="watch"></div><p>Returns over the selected period</p></article>
+</div>
+<article><h3>Market summary</h3><p id="summary"></p></article>
+</section>
+<section hidden><article><h3>Performance comparison</h3><p id="basis"></p><div id="bars"></div></article></section>
+<section hidden><article><h3>Market headlines</h3><p id="brief"></p><div id="articles"></div></article></section>
+<section hidden><article><h3>ArthaGuru Copilot</h3><p>Ask about a stock, finance concept or connected public report. Keep personal details out of questions.</p>
+<form id="ask"><input required id="question" maxlength="1000" placeholder="What is a drawdown?" aria-label="Question"><button>Ask</button></form><p id="answer" aria-live="polite"></p></article></section>
+<footer>For research and education · Live adjusted closes via Yahoo Finance may be delayed.</footer>
+</main>
+<dialog><h3>Connect live data</h3><p>Enter the demo access token provided by the host. Never enter a provider API key.</p><form id="login"><input aria-label="Access token" type="password" required autocomplete="off"><button>Connect</button></form><button id="close">Cancel</button></dialog>
+<script src="/app.js"></script></html>

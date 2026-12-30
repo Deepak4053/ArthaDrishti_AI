@@ -1,139 +1,40 @@
-# 💹 ArthaDrishti AI — Multi-Agent Financial Intelligence Platform
+# ArthaDrishti AI
 
-> A full-stack AI-powered financial assistant built with **FastAPI**, **LangChain**, **Google Gemini**, **Pinecone**, and **Next.js**.
+A financial research dashboard for five NSE equities. FastAPI serves the responsive HTML, CSS and JavaScript dashboard and API together. No Node build or separate frontend deployment is required.
 
----
+The initial chart and comparison use deterministic, synthetic prices. Live mode uses adjusted daily closes from Yahoo Finance via yfinance. The comparison shows first-to-last percentage changes, not annualized returns. Check data licensing before public commercial use.
 
-## 🧠 What It Does
+## Deploy on Render
 
-ArthaDrishti AI is a multi-agent system where each agent handles a specific financial intelligence task:
+Use a Render Blueprint from this repository and select the branch containing render.yaml. The free service starts in sample mode. The health check at /health tests application availability only.
 
-| Agent | Endpoint | Description |
-|---|---|---|
-| 📈 Market Intelligence | `POST /api/market-intelligence` | Fetches 6-month stock price history via yFinance and generates an AI executive summary using Gemini |
-| 💬 ArthaGuru Copilot | `POST /api/document-chat` | Answers questions from your uploaded financial documents using RAG (Pinecone vector search + Gemini) |
-| 📰 Market News | `GET /api/market-news` | Pulls live headlines from NSE/BSE tickers and synthesises a Dalal Street bulletin using Gemini |
+For live access, set these environment variables in Render, then redeploy. Never commit secrets.
 
----
+- DEMO_TOKEN — long random access token shared only with trusted viewers. Enter this in Connect live. Leave unset to disable live requests.
+- GOOGLE_API_KEY — enables Gemini commentary and Copilot. The default GEMINI_MODEL is gemini-3.5-flash.
+- TAVILY_API_KEY — optional for news questions in Copilot.
+- PINECONE_API_KEY and PUBLIC_REPORT_INDEX — optional for report questions. Use a dedicated index containing only public documents. Every token holder can access those excerpts. Use 768-dimensional gemini-embedding-001 vectors with source and zero-based page metadata.
 
-## 🏗️ Tech Stack
+No provider key is needed for sample mode. Live charts can work with just DEMO_TOKEN. Each refresh requests five symbols and may trigger five Gemini calls. The in-memory limit is 20 authorized API requests per minute per process. Set provider budgets separately. This is a shared demo, without individual accounts or private uploads. Questions may be sent to external providers.
 
-**Backend**
-- [FastAPI](https://fastapi.tiangolo.com/) — REST API framework
-- [LangChain](https://www.langchain.com/) — LLM orchestration and RAG chain
-- [Google Gemini 2.5 Flash](https://deepmind.google/technologies/gemini/) — LLM for analysis and summarisation
-- [Pinecone](https://www.pinecone.io/) — Vector database for document retrieval
-- [yFinance](https://pypi.org/project/yfinance/) — Real-time stock and news data
-- [Google Generative AI Embeddings](https://ai.google.dev/) — Text embeddings for RAG
+## Local setup
 
-**Frontend**
-- [Next.js](https://nextjs.org/) — React framework
-- [Recharts](https://recharts.org/) — Price history area chart
-- [Lucide React](https://lucide.dev/) — Icons
-- [React Markdown](https://github.com/remarkjs/react-markdown) — Renders Gemini markdown responses
-- [Axios](https://axios-http.com/) — HTTP client
+Use Python 3.12 from the repository root.
 
----
+    python -m venv .venv
+    # Activate .venv in your shell
+    python -m pip install -r requirements.txt
+    python -m uvicorn inference_api.main:app --reload
 
-## 📁 Project Structure
+Open http://127.0.0.1:8000/ or /docs. Set environment variables in the shell before starting. Optional offline ingestion uses the separate requirements-ingest.txt and reads public PDFs under docs/. Run python rag_pipeline/document_processor.py once per fresh index. Repeated imports can duplicate chunks.
 
-```
-Financial_ai/
-│
-├── inference_api/
-│   └── main.py               # FastAPI backend — all 3 agents
-│
-├── agents/
-│   └── financial_rag_agent.py  # RAG logic: Pinecone retrieval + Gemini answer
-│
-├── frontend/                 # Next.js app
-│   ├── app/
-│   │   └── page.tsx          # Main UI — sidebar, tabs, chart, markdown output
-│   └── package.json
-│
-├── .env                      # API keys (never commit this)
-├── .gitignore
-└── README.md
-```
+## Verification
 
----
+    python -m pip install httpx playwright
+    python -m unittest discover -s tests
+    python -m playwright install chromium
+    python -m uvicorn inference_api.main:app --port 8040
 
-## ⚙️ Setup & Run
+In another terminal with the same environment, run python tests/browser.py for desktop and mobile smoke tests. The tests use sample data or simulated providers. Verify live quotes, headlines and report citations independently before sharing.
 
-### 1. Clone the repo
-```bash
-git clone https://github.com/Deepak4053/ArthaDrishti-AI
-cd arthaDrishti-ai
-```
-
-### 2. Create a `.env` file
-```env
-GOOGLE_API_KEY=your_google_gemini_api_key
-PINECONE_API_KEY=your_pinecone_api_key
-```
-
-### 3. Install backend dependencies
-```bash
-cd inference_api
-python -m venv .venv
-.venv\Scripts\activate        # Windows
-# source .venv/bin/activate   # Mac/Linux
-pip install -r requirements.txt
-```
-
-### 4. Run the backend
-```bash
-python main.py
-# Server starts at http://localhost:8000
-```
-
-### 5. Install and run the frontend
-```bash
-cd frontend
-npm install
-npm run dev
-# App starts at http://localhost:3000
-```
-
----
-
-## 🔑 Environment Variables
-
-| Variable | Where to get it |
-|---|---|
-| `GOOGLE_API_KEY` | [Google AI Studio](https://aistudio.google.com/app/apikey) |
-| `PINECONE_API_KEY` | [Pinecone Console](https://app.pinecone.io/) |
-
----
-
-## 🚀 How RAG Works (ArthaGuru Copilot)
-
-1. Financial documents are embedded using `gemini-embedding-001` and stored in Pinecone
-2. When a user asks a question, the top 5 most relevant chunks are retrieved from Pinecone
-3. Those chunks are passed as context to Gemini, which answers grounded in your documents
-4. If the answer isn't in the documents, the model says so — no hallucination
-
----
-
-## 📊 How Market Intelligence Works
-
-1. User enters a ticker (e.g. `RELIANCE`, `NVDA`, `TCS`)
-2. Backend fetches 6 months of price history using yFinance
-3. NaN rows are dropped (yFinance returns NaN for weekends/holidays)
-4. Clean price data is passed to Gemini with a structured analyst prompt
-5. Gemini returns a markdown executive summary + chart data is sent to frontend
-
----
-
-## 🛠️ Known Limitations
-
-- yFinance news API is unreliable — if no headlines are fetched, Gemini falls back to a general market summary
-- Gemini free tier has rate limits (~15 RPM) — avoid rapid repeated requests
-- The Pinecone index must be pre-populated with embedded documents for the Copilot to work
-
----
-
-## 👨‍💻 Author
-
-**Deepak**  
-B.Tech — Electronics and Communication Engineering, MNNIT Allahabad  
+The prior frontend was a gitlink without an accessible remote. Its commit ID is preserved in frontend-reference.txt. The dashboard is an independent implementation.

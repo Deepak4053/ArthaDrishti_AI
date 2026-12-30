@@ -5,19 +5,6 @@ const money = n => '₹' + n.toLocaleString('en-IN',{minimumFractionDigits:2,max
 const pct = n => (n>=0?'+':'') + n.toFixed(2)+'%'
 const put = (id,s) => $(id).textContent=s
 let token='', data=[], selected=0, version=0, tab=0
-function sample(i,period){
-  const count={'1mo':21,'3mo':63,'6mo':126,'1y':252}[period]
-  let seed=i+1, value=[1330,3650,890,1640,440][i]
-  const rows=[]
-  for(let d=1;rows.length<252;d++){
-    const day=new Date(Date.UTC(2025,0,d))
-    if([0,6].includes(day.getUTCDay())) continue
-    seed=seed*16807%2147483647
-    value*=1+(seed/2147483647-.46-i*.02)*.036
-    rows.push({date:day.toISOString().slice(0,10),price:+value.toFixed(2)})
-  }
-  return {chart_data:rows.slice(-count)}
-}
 async function api(path,body,key=token){
   const res=await fetch('/api/'+path,{method:body?'POST':'GET',
     headers:{'Content-Type':'application/json','X-Demo-Token':key},
@@ -53,7 +40,7 @@ function render(){
   put('metrics','')
   for(const s of [rows[0].date,rows.at(-1).date]) $('dates').append(Object.assign(document.createElement('span'),{textContent:s}))
   for(const s of ['Start\n'+money(prices[0]),'High\n'+money(high),'Low\n'+money(low)]) $('metrics').append(Object.assign(document.createElement('span'),{textContent:s}))
-  put('summary',analysis|| (token?'':imported?'Imported series. ':'Illustrative series. ')+ticker+' moved '+pct(change)+' across '+rows.length+' observations. The closing range was '+money(low)+' to '+money(high)+'.')
+  put('summary',analysis|| (token?'Yahoo Finance · ':'Imported CSV · ')+ticker+' moved '+pct(change)+' across '+rows.length+' observations. The closing range was '+money(low)+' to '+money(high)+'.')
   put('watch','')
   put('bars','')
   put('basis','Percentage change from the first close · '+$('period').selectedOptions[0].text+'. Bar length shows absolute movement.')
@@ -74,6 +61,23 @@ async function load(key){
   const id=++version, period=$('period').value
   $('period').disabled=true
   put('status',key?'Fetching market data…':'')
+  if(!key){
+    token=''
+    data=[]
+    if(!imported) selected=0
+    $('period').disabled=false
+    put('answer','')
+    put('question','')
+    put('brief','')
+    put('articles','')
+    if(!imported){
+      put('mode','BSE · End of day')
+      put('connect','Private access')
+      setView(false)
+      return
+    }
+    setView(true)
+  }
   if(imported&&!key){
     const count={'1mo':21,'3mo':63,'6mo':126,'1y':252}[period]
     data=imported.map(x=>{
@@ -91,7 +95,7 @@ async function load(key){
     render()
     return
   }
-  const results=await Promise.allSettled(symbols.map((ticker,i)=>key?api('market-intelligence',{ticker,period},key):sample(i,period)))
+  const results=await Promise.allSettled(symbols.map(ticker=>api('market-intelligence',{ticker,period},key)))
   if(id!==version) return
   $('period').disabled=false
   const next=results.flatMap((r,i)=>{
@@ -100,18 +104,19 @@ async function load(key){
     return [{...r.value,ticker:symbols[i],change:100*(rows.at(-1).price/rows[0].price-1)}]
   })
   if(!next.length){
-    $('period').value=data[0].period
-    put('status',results[0].reason.message+' Previous data retained.')
+    $('period').value=data[0]?.period||period
+    put('status',results[0].reason.message)
     return
   }
   imported=null
+  setView(true)
   token=key
   selected=Math.max(0,next.findIndex(x=>x.ticker===data[selected]?.ticker))
   data=next
   data[0].period=period
   put('status',next.length<symbols.length?'Some symbols are unavailable.':'')
-  put('mode',key?'● Yahoo Finance':'● Illustrative data')
-  put('connect',key?'Disconnect':'Connect live')
+  put('mode','NSE · Yahoo Finance')
+  put('connect','Disconnect')
   put('answer','')
   put('question','')
   render()
@@ -120,7 +125,7 @@ async function load(key){
 async function news(){
   const id=version
   put('articles','')
-  put('brief',token?'Loading headlines…':'Connect live to read sourced headlines. Sample mode does not generate news.')
+  put('brief',token?'Loading headlines…':'Headlines by TradingView. Private access adds an AI news brief when configured.')
   if(!token)return
   try{
     const res=await api('market-news')
@@ -133,16 +138,18 @@ async function news(){
 }
 document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{
   tab=i
+  put('title',['Market overview','Compare stocks','Market news','ArthaGuru Copilot','Company reports'][i])
   document.querySelectorAll('section').forEach((s,j)=>s.hidden=i!==j)
   document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('active',i===j))
-  if(i===2)news()
+  if(i===2){showNews();news()}
 })
 $('ask').onsubmit=async e=>{
   e.preventDefault()
   const q=$('question').value.trim()
+  if(!data.length&&/selected|this stock|compare|rank|best/i.test(q))return put('answer','Import prices or connect a private feed to analyse stocks.')
   const response=explain(q,data,selected,$('goal').value)
-  if(response)return put('answer',$('mode').textContent+' · '+$('goal').selectedOptions[0].text+'\n'+response)
-  if(!token)return put('answer','Try a watchlist symbol, P/E, volatility, dividends or drawdown. Connect live for broader AI questions.')
+  if(response)return put('answer',!data.length?response:$('mode').textContent+' · '+$('goal').selectedOptions[0].text+'\n'+response)
+  if(!token)return put('answer','Try a watchlist symbol, P/E, volatility, dividends or drawdown. Use private access for broader AI questions.')
   const id=version
   put('answer','Researching…')
   e.submitter.disabled=true
@@ -158,6 +165,19 @@ $('close').onclick=()=>dialog.close()
 dialog.onclose=()=>$('login').reset()
 $('login').onsubmit=e=>{e.preventDefault();load(e.target.elements[0].value);dialog.close()}
 $('period').onchange=()=>load(token)
+function setView(hasData){
+  $('public').hidden=hasData
+  $('private').hidden=!hasData
+  $('empty').hidden=hasData
+  $('comparison').hidden=!hasData
+  $('import').open=false
+  if(!hasData){put('watch','');put('table','');put('bars','')}
+}
+$('bring').onclick=()=>{
+  document.querySelector('nav button').click()
+  $('import').open=true
+  $('csv').focus()
+}
 load('')
 function research(){
   const list=data.map(x=>({...stats(x.chart_data),ticker:x.ticker,prior:x.chart_data.at(-2).date}))
@@ -186,7 +206,7 @@ $('find').onsubmit=async e=>{
   const t=Object.keys(companies).find(k=>companies[k].toUpperCase()===q)||code(q)
   const ticker=t+'.NS',index=data.findIndex(x=>x.ticker===ticker)
   if(index>=0){selected=index;render();put('status','');return}
-  if(!token)return put('status','Connect live or import a CSV with this symbol to add it.')
+  if(!token)return put('status','Use private access or import a CSV with this symbol to add it.')
   if(!/^[A-Z0-9][A-Z0-9&-]{0,15}$/.test(t)||symbols.length>=12)return put('status','Use a valid NSE symbol. Maximum 12 live stocks.')
   const id=version
   try{

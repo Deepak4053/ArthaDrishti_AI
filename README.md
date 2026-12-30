@@ -1,21 +1,21 @@
 # ArthaDrishti AI
 
-A financial research dashboard for five default NSE equities. FastAPI serves the responsive HTML, CSS and JavaScript dashboard and API together. No Node build or separate frontend deployment is required.
+A financial research dashboard for Indian equities. FastAPI serves the responsive HTML, CSS and JavaScript dashboard and API together. No Node build or separate frontend deployment is required.
 
-The initial chart and comparison use deterministic, synthetic prices. Live mode uses adjusted daily closes from Yahoo Finance via yfinance. The comparison shows first-to-last percentage changes, not annualized returns. Check data licensing before public commercial use.
+Public markets use branded TradingView widgets for BSE end-of-day charts, ticker tape and a stock news timeline. Visitors load TradingView resources directly. Prices remain inside the widgets. The comparison requires imported CSV prices or the private feed. Live mode uses adjusted daily closes from Yahoo Finance via yfinance. The comparison shows first-to-last percentage changes, not annualized returns. Check data licensing before public commercial use.
 
 ## Deploy on Render
 
-Use a Render Blueprint from this repository and select the branch containing render.yaml. The free service starts in sample mode. The health check at /health tests application availability only.
+Use a Render Blueprint from this repository and select the branch containing render.yaml. The free service opens the BSE dashboard. The health check at /health tests application availability only.
 
 For live access, set these environment variables in Render, then redeploy. Never commit secrets.
 
-- DEMO_TOKEN — long random access token shared only with trusted viewers. Enter this in Connect live. Leave unset to disable live requests.
+- DEMO_TOKEN — long random access token shared only with trusted viewers. Enter this in Private access. Leave unset to disable live requests.
 - GOOGLE_API_KEY — enables Gemini news summaries and Copilot. The default GEMINI_MODEL is gemini-3.5-flash.
 - TAVILY_API_KEY — optional for news questions in Copilot.
 - PINECONE_API_KEY and PUBLIC_REPORT_INDEX — optional for report questions. Use a dedicated index containing only public documents. Every token holder can access those excerpts. Use 768-dimensional gemini-embedding-001 vectors with source and zero-based page metadata.
 
-No provider key is needed for sample mode. Live charts can work with just DEMO_TOKEN. Each refresh requests five symbols. The in-memory limit is 20 authorized API requests per minute per process. Set provider budgets separately. This is a shared demo, without individual accounts or persistent document storage. Questions may be sent to external providers.
+No provider key is needed for public charts. Live charts can work with just DEMO_TOKEN. Each refresh requests five symbols. The in-memory limit is 20 authorized API requests per minute per process. Set provider budgets separately. This is a shared demo, without individual accounts or persistent document storage. Questions may be sent to external providers.
 
 ## Local setup
 
@@ -35,13 +35,13 @@ Open http://127.0.0.1:8000/ or /docs. Set environment variables in the shell bef
     python -m playwright install chromium
     python -m uvicorn inference_api.main:app --port 8040
 
-In another terminal with the same environment, run python tests/browser.py for desktop and mobile smoke tests. The tests use sample data or simulated providers. Verify live quotes, headlines and report citations independently before sharing.
+In another terminal with the same environment, run python tests/browser.py for desktop and mobile smoke tests. The tests simulate provider outages and exercise CSV imports. Verify live quotes, headlines and report citations independently before sharing.
 
 The prior frontend was a gitlink without an accessible remote. Its commit ID is preserved in frontend-reference.txt. The dashboard is an independent implementation.
 
 ## India research desk
 
-The overview compares the newest two observations on demand. It does not send scheduled notifications. Sample prices are synthetic. For your own price series, import a CSV with header date,ticker,close and ISO trading dates. Include one adjusted INR close per symbol per trading session. The period selector uses the most recent 21, 63, 126 or 252 imported observations. CSV data stays in browser memory. Daily returns assume consecutive trading sessions. The app cannot verify missing sessions or corporate actions in third-party CSVs.
+The overview compares the newest two observations on demand. It does not send scheduled notifications. For your own price series, import a CSV with header date,ticker,close and ISO trading dates. Include one adjusted INR close per symbol per trading session. The period selector uses the most recent 21, 63, 126 or 252 imported observations. CSV data stays in browser memory. Daily returns assume consecutive trading sessions. The app cannot verify missing sessions or corporate actions in third-party CSVs.
 
 The screener requires at least 20 identical dated observations per company. It ranks by one selected historical statistic. This does not evaluate future performance, company fundamentals or personal suitability. Volatility uses sample standard deviation without annualization. Copilot supports local definitions and watchlist questions. Broader questions need live access with Gemini configured.
 

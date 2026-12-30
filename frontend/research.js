@@ -60,10 +60,10 @@ function comparison(items,metric){
  '\nBefore investing, check earnings growth, cash flow, debt and valuation against sector peers. Price history alone cannot identify the best future investment.'
 }
 const lessons=[
- [/drawdown/i,'Maximum drawdown measures the largest fall from an earlier peak to a later low. A fall from ₹100 to ₹75 is a 25% drawdown.'],
+ [/drawdown/i,'Maximum drawdown measures the largest fall from an earlier peak to a later low.'],
  [/volatility/i,'Daily volatility measures how widely daily returns vary around their average. It counts both gains and losses.'],
- [/\bp\/?e\b|price.to.earnings/i,'P/E divides the share price by earnings per share. At ₹500 with ₹25 of annual earnings per share, P/E is 20. Compare similar businesses and check whether earnings are sustainable.'],
- [/dividend/i,'A dividend is a distribution to shareholders. Annual dividends of ₹5 on a ₹100 share give a 5% yield. Future payments can change.'],
+ [/\bp\/?e\b|price.to.earnings/i,'P/E divides the share price by earnings per share. Compare similar businesses and check whether earnings are sustainable.'],
+ [/dividend/i,'A dividend is a distribution to shareholders. Future payments can change.'],
  [/market cap/i,'Market capitalisation is the share price multiplied by outstanding shares. Share price alone cannot tell you which company is larger.'],
  [/nifty/i,'Nifty 50 tracks 50 companies listed on the NSE. Its movement reflects the weighted performance of those shares.'],
  [/sensex/i,'Sensex tracks 30 major companies listed on the BSE. A rising index does not mean every share rose.'],

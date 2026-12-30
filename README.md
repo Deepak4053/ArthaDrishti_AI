@@ -48,3 +48,25 @@ The screener requires at least 20 identical dated observations per company. It r
 Reports accepts a public text PDF as a raw application/pdf request. The Linux server extracts text in a short-lived child process with a 5 MB input limit, a 350-page limit and CPU, memory and wall-clock limits. No application database stores uploads. Extractive keyword matching runs locally on returned pages. It cannot interpret charts, OCR scans or reliably reconstruct financial tables. Use Clear report to discard the loaded text. Run node tests/research.cjs for the calculation checks.
 
 Before wider use, arrange market-data redistribution rights and regulatory review, add per-user access controls, isolate PDF processing in a separate sandbox, and load-test the service. Rate limits are per process.
+
+## Personal NSE research desk
+
+For personal, informational research on your own machine only. Read the NSE terms before use. No redistribution, commercial use, model training or investment advice. Do not expose this process via a reverse proxy, port forwarding or a tunnel.
+
+On Windows with Python 3.12, run start-personal.cmd from the repository root. Alternatively use Python 3.12 in an activated virtual environment on any platform.
+
+    python -m pip install -r requirements-personal.txt
+    python -m research.local
+
+Open http://127.0.0.1:8765 (use the numeric address). Enter INFY or TCS.NS and select Research. Stop with Ctrl+C. No ChatGPT connector, provider key or Render configuration is required. Normal startup is local only. Each lookup contacts both servers directly using the official Python MCP SDK over Streamable HTTP.
+
+| Source | Operation | Endpoint |
+| --- | --- | --- |
+| CM Market | cm_get_stock_quote for an exact EQ symbol | https://mcp.nseindia.in/cmmkt/mcp |
+| Bhavcopy | get_stock_history for 1 or 3 months through today | https://mcp.nseindia.in/bhavcopy/cm/mcp |
+
+The quote may be delayed. Check the timestamp and last trading date separately. Closing-price returns exclude dividend reinvestment and can be affected by splits or other corporate actions. Only EQ series are accepted. A failed source is marked unavailable. Retry after a pause if NSE times out. Results are held in memory for display, with no file cache, Gemini, Pinecone or third-party analytics. The Render entrypoint does not mount the personal desk.
+
+### Switching providers
+
+Implement MarketProvider in research/providers.py or a separate module. Return a Quote with a source timestamp and a list of at least two unique ascending Close observations in INR. Register a zero-argument factory in PROVIDERS, then set RESEARCH_PROVIDER to its key before launching. For example, after implementing a licensed adapter named licensed, set $env:RESEARCH_PROVIDER = "licensed" in PowerShell. Only nse ships today. Unknown keys stop startup. Keep provider credentials outside source control and verify licensing before any public deployment. The public Yahoo feed is unchanged.

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArthaDrishti · Personal research</title>
+<link rel="stylesheet" href="/assets/style.css">
+<header><strong><i>◩</i> ArthaDrishti <small>AI</small></strong><small>LOCAL ONLY</small></header>
+<main>
+<h1>Personal research</h1>
+<article>
+<form id="lookup">
+<input id="ticker" aria-label="NSE equity symbol" value="TCS" required maxlength="23" placeholder="RELIANCE">
+<select aria-label="History period" id="months"><option value="1">1 month</option><option value="3">3 months</option></select>
+<button id="go">Research</button>
+</form>
+<p>Enter an NSE equity symbol such as INFY or HDFCBANK. Each lookup sends the symbol to the selected provider.</p>
+<p id="status" role="status"></p></article>
+<div id="result" hidden>
+<article class="strip"><small id="source"></small><h2 id="latest"></h2><p id="asof"></p></article>
+<article><h3>Daily brief</h3><p id="daily"></p>
+<svg role="img" aria-label="Daily closing prices" viewBox="0 0 700 190"><path id="trend" stroke="#008563" fill="none" stroke-width="3"/></svg>
+<p id="period"></p><details><summary>Daily closes · newest first</summary><div id="rows"></div></details></article>
+</div>
+<footer>Personal information and learning only. Verify timestamps and corporate actions. Prices can be delayed and closes may be unadjusted. No trading or investment advice.</footer>
+</main>
+<script src="/assets/research.js"></script><script src="/desk.js"></script></html>

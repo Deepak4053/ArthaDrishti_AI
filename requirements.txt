@@ -7,3 +7,4 @@ langchain-google-genai>=4,<5
 langchain-pinecone>=0.2,<1
 langchain-core>=1,<2
 tavily-python>=0.5,<1
+pypdf>=6.10,<8

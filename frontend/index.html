@@ -4,10 +4,16 @@
 <link rel="stylesheet" href="/style.css">
 <header><strong><i>◩</i> ArthaDrishti <small>AI</small></strong><button id="connect">Connect live</button></header>
 <main>
-<div class="row"><h1>Market desk</h1><span id="mode">● Illustrative data</span></div>
-<nav><button class="active">Overview</button><button>Compare</button><button>News</button><button>Copilot</button></nav>
+<div class="row"><h1>India research desk</h1><span id="mode">● Illustrative data</span></div>
+<nav><button class="active">Overview</button><button>Compare</button><button>News</button><button>Copilot</button><button>Reports</button></nav>
 <p role="status" id="status"></p>
 <section>
+<article class="strip"><small>DAILY BRIEF</small><h3 id="session"></h3><p id="daily"></p></article>
+<details><summary>Find an NSE stock or import prices</summary>
+<form id="find"><input aria-label="NSE company or symbol" id="search" list="names" placeholder="TCS or Infosys" required maxlength="60"><datalist id="names"></datalist><button>Add stock</button></form>
+<p>Search the watchlist or add an NSE symbol when connected. Import your own price history for research without a live token. CSV stays in this browser.</p>
+<label>Price CSV <input type="file" id="csv" accept=".csv"></label>
+<p>Header <code>date,ticker,close</code> · Example row <code>2025-06-02,TCS,3450</code><br>Use consistent adjusted closing prices, one row per session, up to 15 companies and 1 MB. Import replaces the watchlist.</p></details>
 <div class="grid">
 <article><div class="row"><div><small id="symbol"></small><h2 id="price"></h2></div>
 <select aria-label="Time period" id="period"><option value="1mo">1 month</option><option value="3mo">3 months</option><option selected value="6mo">6 months</option><option value="1y">1 year</option></select></div>
@@ -22,11 +28,20 @@
 </div>
 <article><h3>Market summary</h3><p id="summary"></p></article>
 </section>
-<section hidden><article><h3>Performance comparison</h3><p id="basis"></p><div id="bars"></div></article></section>
+<section hidden><article><h3>Investment research</h3>
+<label>Compare by <select id="goal"><option value="change">Highest period return</option><option value="dd">Smallest drawdown</option><option value="vol">Lowest volatility</option></select></label>
+<p id="verdict" class="note"></p><div id="table"></div>
+<p>Drawdown measures the largest fall from an earlier peak. Volatility is the sample standard deviation of daily percentage moves. Lower values indicate smaller fluctuations by that measure.</p><hr><h3>Period returns</h3><p id="basis"></p><div id="bars"></div></article></section>
 <section hidden><article><h3>Market headlines</h3><p id="brief"></p><div id="articles"></div></article></section>
-<section hidden><article><h3>ArthaGuru Copilot</h3><p>Ask about a stock, finance concept or connected public report. Keep personal details out of questions.</p>
+<section hidden><article><h3>ArthaGuru Copilot</h3><p>Try “How did TCS perform?”, “Compare TCS and Infosys” or “What is P/E?” General AI questions require a connected account. Keep personal details out of questions.</p>
 <form id="ask"><input required id="question" maxlength="1000" placeholder="What is a drawdown?" aria-label="Question"><button>Ask</button></form><p id="answer" aria-live="polite"></p></article></section>
+<section hidden><article><h3>Ask a company report</h3>
+<p>Use a public annual report or earnings release. Your PDF goes to the server for temporary text extraction. Questions and excerpts stay in this tab. Avoid confidential documents.</p>
+<label>Text PDF · up to 5 MB and 350 pages <input type="file" id="pdf" accept="application/pdf"></label>
+<p id="reader" role="status">Choose a text PDF to begin.</p>
+<form id="docForm"><input required id="docQ" maxlength="300" aria-label="Report question" placeholder="What was revenue from operations?"><button>Find answer</button></form>
+<p id="evidence" aria-live="polite"></p><button id="forget">Clear report</button></article></section>
 <footer>For research and education · Live adjusted closes via Yahoo Finance may be delayed.</footer>
 </main>
 <dialog><h3>Connect live data</h3><p>Enter the demo access token provided by the host. Never enter a provider API key.</p><form id="login"><input aria-label="Access token" type="password" required autocomplete="off"><button>Connect</button></form><button id="close">Cancel</button></dialog>
-<script src="/app.js"></script></html>
+<script src="/research.js"></script><script src="/app.js"></script><script src="/report.js"></script></html>

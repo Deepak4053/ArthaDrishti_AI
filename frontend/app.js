@@ -1,4 +1,5 @@
 const $ = id => document.getElementById(id)
+let imported=null
 const symbols = ['RELIANCE.NS','TCS.NS','HDFCBANK.NS','INFY.NS','ITC.NS']
 const money = n => '₹' + n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
 const pct = n => (n>=0?'+':'') + n.toFixed(2)+'%'
@@ -37,9 +38,11 @@ function row(parent,tag,items){
   return el
 }
 function render(){
+  put('answer','')
   const {chart_data:rows,analysis,ticker,change}=data[selected]
   const prices=rows.map(r=>r.price), high=Math.max(...prices), low=Math.min(...prices)
-  put('symbol',ticker+' · NSE')
+  research()
+  put('symbol',nameOf(ticker)+' · '+ticker+' · NSE')
   put('price',money(prices.at(-1)))
   put('change',pct(change)+' over period')
   $('change').style.color=change<0?'#b54030':'#00775b'
@@ -50,7 +53,7 @@ function render(){
   put('metrics','')
   for(const s of [rows[0].date,rows.at(-1).date]) $('dates').append(Object.assign(document.createElement('span'),{textContent:s}))
   for(const s of ['Start\n'+money(prices[0]),'High\n'+money(high),'Low\n'+money(low)]) $('metrics').append(Object.assign(document.createElement('span'),{textContent:s}))
-  put('summary',analysis|| (token?'':'Illustrative series. ')+ticker+' moved '+pct(change)+' across '+rows.length+' observations. The closing range was '+money(low)+' to '+money(high)+'.')
+  put('summary',analysis|| (token?'':imported?'Imported series. ':'Illustrative series. ')+ticker+' moved '+pct(change)+' across '+rows.length+' observations. The closing range was '+money(low)+' to '+money(high)+'.')
   put('watch','')
   put('bars','')
   put('basis','Percentage change from the first close · '+$('period').selectedOptions[0].text+'. Bar length shows absolute movement.')
@@ -71,6 +74,23 @@ async function load(key){
   const id=++version, period=$('period').value
   $('period').disabled=true
   put('status',key?'Fetching market data…':'')
+  if(imported&&!key){
+    const count={'1mo':21,'3mo':63,'6mo':126,'1y':252}[period]
+    data=imported.map(x=>{
+      const chart_data=x.chart_data.slice(-count)
+      return {ticker:x.ticker,chart_data,change:stats(chart_data).change,period}
+    })
+    selected=Math.min(selected,data.length-1)
+    token=''
+    $('period').disabled=false
+    put('mode','● Imported CSV')
+    put('connect','Reset data')
+    put('brief','')
+    put('articles','')
+    put('answer','')
+    render()
+    return
+  }
   const results=await Promise.allSettled(symbols.map((ticker,i)=>key?api('market-intelligence',{ticker,period},key):sample(i,period)))
   if(id!==version) return
   $('period').disabled=false
@@ -84,12 +104,13 @@ async function load(key){
     put('status',results[0].reason.message+' Previous data retained.')
     return
   }
+  imported=null
   token=key
   selected=Math.max(0,next.findIndex(x=>x.ticker===data[selected]?.ticker))
   data=next
   data[0].period=period
   put('status',next.length<symbols.length?'Some symbols are unavailable.':'')
-  put('mode',key?'● Live feed':'● Illustrative data')
+  put('mode',key?'● Yahoo Finance':'● Illustrative data')
   put('connect',key?'Disconnect':'Connect live')
   put('answer','')
   put('question','')
@@ -118,7 +139,10 @@ document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{
 })
 $('ask').onsubmit=async e=>{
   e.preventDefault()
-  if(!token)return put('answer','Connect live to ask ArthaGuru.')
+  const q=$('question').value.trim()
+  const response=explain(q,data,selected,$('goal').value)
+  if(response)return put('answer',$('mode').textContent+' · '+$('goal').selectedOptions[0].text+'\n'+response)
+  if(!token)return put('answer','Try a watchlist symbol, P/E, volatility, dividends or drawdown. Connect live for broader AI questions.')
   const id=version
   put('answer','Researching…')
   e.submitter.disabled=true
@@ -129,9 +153,59 @@ $('ask').onsubmit=async e=>{
   finally{e.submitter.disabled=false}
 }
 const dialog=document.querySelector('dialog')
-$('connect').onclick=()=>token?load(''):dialog.showModal()
+$('connect').onclick=()=>{if(token||imported){imported=null;symbols.splice(5);load('')}else dialog.showModal()}
 $('close').onclick=()=>dialog.close()
 dialog.onclose=()=>$('login').reset()
 $('login').onsubmit=e=>{e.preventDefault();load(e.target.elements[0].value);dialog.close()}
 $('period').onchange=()=>load(token)
 load('')
+function research(){
+  const list=data.map(x=>({...stats(x.chart_data),ticker:x.ticker,prior:x.chart_data.at(-2).date}))
+  const active=list[selected]
+  const current=list.filter(x=>x.date===active.date&&x.prior===active.prior).sort((a,b)=>b.daily-a.daily)
+  const source=$('mode').textContent
+  put('session',active.date+' · '+nameOf(active.ticker)+' '+pct(active.daily))
+  const rising=current.filter(x=>x.daily>0).length
+  const falling=current.filter(x=>x.daily<0).length
+  put('daily',source+' · '+money(active.prev)+' on '+active.prior+' → '+money(active.price)+' on '+active.date+
+    '. Across '+current.length+' matching stocks, '+rising+' rose and '+falling+' fell.'+
+    (current.length>1?' Best move '+code(current[0].ticker)+' '+pct(current[0].daily)+'. Weakest '+code(current.at(-1).ticker)+' '+pct(current.at(-1).daily)+'.':'')+
+    (token&&Date.now()-Date.parse(active.date)>4*86400000?' Data may be stale.':''))
+  put('verdict',source+' · '+comparison(data,$('goal').value))
+  put('table','')
+  row('table','div',['NSE','Return','Drawdown','Volatility'])
+  for(const x of list)row('table','div',[code(x.ticker),pct(x.change),x.dd.toFixed(2)+'%',x.vol.toFixed(2)+'%'])
+}
+$('goal').onchange=research
+for(const [ticker,name] of Object.entries(companies)){
+  $('names').append(Object.assign(document.createElement('option'),{value:ticker,label:name}))
+}
+$('find').onsubmit=async e=>{
+  e.preventDefault()
+  const q=$('search').value.trim().toUpperCase()
+  const t=Object.keys(companies).find(k=>companies[k].toUpperCase()===q)||code(q)
+  const ticker=t+'.NS',index=data.findIndex(x=>x.ticker===ticker)
+  if(index>=0){selected=index;render();put('status','');return}
+  if(!token)return put('status','Connect live or import a CSV with this symbol to add it.')
+  if(!/^[A-Z0-9][A-Z0-9&-]{0,15}$/.test(t)||symbols.length>=12)return put('status','Use a valid NSE symbol. Maximum 12 live stocks.')
+  const id=version
+  try{
+    const result=await api('market-intelligence',{ticker,period:$('period').value})
+    if(id!==version||data.some(x=>x.ticker===ticker))return
+    if(!symbols.includes(ticker))symbols.push(ticker)
+    selected=data.push({...result,ticker,change:stats(result.chart_data).change})-1
+    put('status','')
+    render()
+  }catch(err){put('status',err.message)}
+}
+$('csv').onchange=async e=>{
+  const file=e.target.files[0]
+  e.target.value=''
+  if(!file)return
+  try{
+    if(file.size>1048576)throw Error('Choose a CSV under 1 MB.')
+    imported=csvSeries(await file.text())
+    selected=0
+    load('')
+  }catch(err){put('status',err.message)}
+}
